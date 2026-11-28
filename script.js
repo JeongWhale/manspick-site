@@ -147,6 +147,35 @@ document.querySelectorAll('.reveal').forEach((el) => observer.observe(el));
   });
 })();
 
+// Footer business info modal
+(() => {
+  const modal = document.getElementById('biz-modal');
+  const openBtn = document.getElementById('biz-info-open');
+  if (!modal || !openBtn) return;
+  const closeBtn = document.getElementById('biz-modal-close');
+  const backdrop = modal.querySelector('.biz-modal-backdrop');
+  const open = () => {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    closeBtn?.focus();
+  };
+  const close = () => {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    openBtn.focus();
+  };
+  openBtn.addEventListener('click', open);
+  closeBtn?.addEventListener('click', close);
+  backdrop?.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+  });
+})();
+
 // Mobile nav toggle
 (() => {
   const btn = document.getElementById('mobile-menu-toggle');
