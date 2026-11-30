@@ -402,11 +402,19 @@
             <span id="total-price">160,000</span><span class="text-sm text-zinc-500 font-normal ml-0.5">원</span>
           </p>
         </div>
-        <a href="http://pf.kakao.com/_kNxoMn" target="_blank" rel="noopener"
-          class="inline-flex items-center gap-2 bg-accent-500 hover:bg-accent-600 text-white font-bold text-sm px-6 py-3 rounded-full transition-all duration-200 shadow-lg shadow-accent-500/30 shrink-0">
-          이 구성으로 상담하기
-          <iconify-icon icon="solar:arrow-right-linear" class="text-base"></iconify-icon>
-        </a>
+        <div class="flex flex-col items-stretch gap-1.5 shrink-0">
+          <a href="http://pf.kakao.com/_kNxoMn" target="_blank" rel="noopener"
+            class="inline-flex items-center justify-center gap-2 bg-accent-500 hover:bg-accent-600 text-white font-bold text-sm px-6 py-3 rounded-full transition-all duration-200 shadow-lg shadow-accent-500/30">
+            이 구성으로 상담하기
+            <iconify-icon icon="solar:arrow-right-linear" class="text-base"></iconify-icon>
+          </a>
+          <!-- 바로 결제하기: 결제 키 연동 전까지 숨김. 다시 보이게 하려면 아래 class의 hidden을 inline-flex로 바꾼다. -->
+          <a href="checkout.html" id="pay-now"
+            class="hidden items-center justify-center gap-1.5 border border-white/15 hover:bg-white/5 text-zinc-300 font-medium text-xs px-4 py-2 rounded-full transition-all duration-200">
+            <iconify-icon icon="solar:card-linear" class="text-sm"></iconify-icon>
+            바로 결제하기
+          </a>
+        </div>
       </div>
       <p class="mt-2 text-xs text-zinc-500 inline-flex items-center gap-1">
         <iconify-icon icon="solar:camera-bold" class="text-xs"></iconify-icon>
@@ -422,6 +430,7 @@
     </div>
   </div>
 
+  <script src="pricing.js"></script>
   <script src="recommend.js"></script>
 </body>
 </html>
