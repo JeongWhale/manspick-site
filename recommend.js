@@ -1,54 +1,10 @@
 /* MANSPICK — Quiz & Recommendation Engine */
 (() => {
-  // ── Data ──
-  const packages = {
-    one:    { name: 'ONE',     price: 85000,  original: 120000 },
-    hybrid: { name: 'HYBRID',  price: 160000, original: 210000 },
-    allday: { name: 'ALL DAY', price: 500000, original: 890000 },
-  };
-
-  const addonPrices = {
-    'hair':           70000,
-    'clothes-rental': 25000,
-    'clothes-brand':  50000,
-    'dslr':           120000,
-    'ai':             70000,
-    'shopping':       100000,
-    'lecture':        50000,
-  };
-
-  // Outfits per package (limits qty-based addons)
-  const packageOutfits = { one: 1, hybrid: 2, allday: 4 };
+  // ── Data (가격표는 pricing.js에서 공유) ──
+  const { packages, addonPrices, packageOutfits, packageIncludes, addonLabels } = window.MP_PRICING;
 
   // Qty-based addons (clothes-rental, clothes-brand)
   const addonQty = { 'clothes-rental': 0, 'clothes-brand': 0 };
-
-  const packageIncludes = {
-    one: [
-      '1:1 사전 컨설팅', '의상 가이드 + 코디북', '1시간30분 촬영 · 1벌 · 스팟7',
-      '포즈·표정 디렉팅', '원본 300장+', '프리미엄 보정 5장', '무제한 수정', '무료 재촬영'
-    ],
-    hybrid: [
-      '1:1 사전 컨설팅', '의상 가이드 + 코디북', '그루밍 노션',
-      '2시간 촬영 · 2벌 · 스팟14', '포즈·표정 디렉팅', '원본 500장+',
-      '프리미엄 보정 7장', '무제한 수정', '무료 재촬영'
-    ],
-    allday: [
-      '1:1 사전 컨설팅', '외모 피드백 + 코디북', '그루밍 노션',
-      '헤어 스타일링 + 메이크업', '5시간+ 촬영 · 4벌 · N장소', '차량 이동',
-      '포즈·표정 디렉팅', '원본 700장+', '프리미엄 보정 12장', '무제한 수정', '무료 재촬영'
-    ],
-  };
-
-  const addonLabels = {
-    'hair': '헤어 & 메이크업',
-    'clothes-rental': '인플루언서 의류 대여',
-    'clothes-brand': '브랜드 1코디 제작',
-    'dslr': 'DSLR 스냅 촬영',
-    'ai': 'AI 프로필 2장',
-    'shopping': '오프라인 동행쇼핑',
-    'lecture': '스마트폰 사진 강의',
-  };
 
   // Quiz answer → addon mapping
   // 수량형 애드온(clothes-rental 등)은 여기 넣으면 토글로 잘못 합산되므로 quizQtyMap 사용
@@ -421,6 +377,15 @@
       autoQtyAddons.delete(id);
       if (addonQty[id] < getMaxOutfits()) { addonQty[id]++; updateQtyDisplay(wrap); updateTotal(); }
     });
+  });
+
+  // ── 바로 결제하기 → 결제 페이지로 현재 구성 전달 (패키지·옵션만, 개인정보 없음) ──
+  document.getElementById('pay-now')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams({ pkg: selectedPkg });
+    for (const [id, qty] of Object.entries(addonQty)) if (qty > 0) params.set(id, qty);
+    if (selectedAddons.size) params.set('addons', [...selectedAddons].join(','));
+    window.location.href = 'checkout.html?' + params.toString();
   });
 
   // ── Summary toggle ──
