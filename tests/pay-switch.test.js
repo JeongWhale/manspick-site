@@ -31,7 +31,9 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
 
   // 1) 둘 다 없음
   let r = await call(checkout, { body: good });
-  check('둘 다 미등록 → NOT_CONFIGURED', r.status === 503 && r.body.code === 'NOT_CONFIGURED', r);
+  check('둘 다 미등록 → NOT_CONFIGURED', r.status === 503 && r.body.code === 'NOT_CONFIGURED' && r.body.alternative === false, r);
+  r = await call(providers, { method: 'GET' });
+  check('버튼: 설정 없음(기본) → 키가 없어도 루시·코반 버튼', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
 
   // 2) 루시만 등록 → 루시
   setLucy(); mockFetch(lucyOk);
@@ -143,11 +145,19 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   mockFetch('down');
   r = await call(checkout, { body: { ...good, provider: 'lucy' } });
   check('both: 루시 버튼인데 루시 장애 → 코반으로 넘기지 않고 오류', r.status === 502 && r.body.code === 'LUCY_UNREACHABLE', r.body);
-  delete process.env.KOVAN_API_KEY;
+  delete process.env.KOVAN_API_KEY; mockFetch(lucyOk);
   r = await call(providers, { method: 'GET' });
-  check('버튼: both인데 코반 키가 없으면 루시만', JSON.stringify(r.body.buttons) === '["lucy"]', r.body);
+  check('버튼: both면 코반 키가 없어도 버튼 2개', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
   r = await call(checkout, { body: { ...good, provider: 'kovan' } });
-  check('both: 키 없는 결제사를 지정하면 NOT_CONFIGURED', r.status === 503 && r.body.code === 'NOT_CONFIGURED', r.body);
+  check('both: 키 없는 코반 버튼 → NOT_CONFIGURED + 다른 결제사 안내', r.status === 503 && r.body.code === 'NOT_CONFIGURED' && r.body.alternative === true, r.body);
+  r = await call(checkout, { body: { ...good, provider: 'lucy' } });
+  check('both: 코반 키가 없어도 루시 버튼은 정상', r.status === 200 && r.body.provider === 'lucy', r.body);
+  delete process.env.PAY_PROVIDER;
+  r = await call(checkout, { body: { ...good, provider: 'kovan' } });
+  check('설정 없음(기본=both): 키 없는 코반 버튼 → 루시로 넘기지 않음', r.status === 503 && r.body.code === 'NOT_CONFIGURED', r.body);
+  process.env.PAY_PROVIDER = 'lucy';
+  r = await call(providers, { method: 'GET' });
+  check('버튼: PAY_PROVIDER=lucy → 기본 버튼 1개', r.body.buttons.length === 0, r.body);
   setKovan();
 
   console.log = ol; console.error = oe;

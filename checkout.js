@@ -45,6 +45,7 @@
   }
   $('total').textContent = won(total);
   $('pay-amount').textContent = won(total);
+  $('pay-amount-kovan').textContent = won(total);
   $('back-link').href = `recommend.html?pkg=${pkg}`;
   $('checkout').classList.remove('hidden');
 
@@ -60,6 +61,7 @@
     const list = d && d.ok && Array.isArray(d.buttons) ? d.buttons : [];
     if (list.includes('lucy') && list.includes('kovan')) {
       $('pay-submit').dataset.provider = 'lucy';
+      $('pay-label-lucy').classList.remove('hidden');
       $('pay-submit-kovan').classList.replace('hidden', 'inline-flex');
     }
   }).catch(() => { /* 기본 버튼 1개로 진행 */ });
@@ -138,6 +140,12 @@
 
     // 결제 키가 아직 연결되지 않은 경우(또는 결제 서버가 없는 로컬 미리보기): 결제 없이 카카오톡 예약으로 안내
     const notConfigured = !result || result.code === 'NOT_CONFIGURED';
+    // 누른 결제사만 아직 준비 전이고 다른 결제사는 열려 있는 경우: 다른 버튼으로 안내
+    if (result && result.code === 'NOT_CONFIGURED' && provider && result.alternative) {
+      const names = { lucy: '루시페이먼츠', kovan: '코반(KOVAN)' };
+      const other = provider === 'kovan' ? 'lucy' : 'kovan';
+      return fail(`${names[provider]} 결제는 준비 중입니다. ${names[other]} 결제 버튼을 이용해 주세요.`);
+    }
     if (!notConfigured) {
       return fail(result.message || '결제창을 여는 중 문제가 발생했습니다. 잠시 후 다시 시도하시거나 카카오톡으로 문의해 주세요.');
     }
