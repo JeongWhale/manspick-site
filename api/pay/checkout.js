@@ -1,12 +1,13 @@
 /* 결제창 요청 (Vercel 서버 함수) — POST /api/pay/checkout
  *
  * 화면에서 고른 구성을 받아 금액을 서버에서 다시 계산한 뒤, 결제사에 결제창을 요청한다.
- * 결제사는 두 곳(루시페이먼츠·코반)을 붙일 수 있고, 주 결제사 → 예비 결제사 순서로 시도한다.
+ * 결제사는 두 곳(루시페이먼츠·코반)을 붙일 수 있다. 노출 방식은 api/_lib/providers.js 참고.
  *
- *   PAY_PROVIDER  주 결제사. lucy(기본값) 또는 kovan
+ *   PAY_PROVIDER  lucy(기본값) | kovan | both
  *
- * - 주 결제사가 결제창 요청 단계에서 실패하면(서버 장애·인증 오류 등) 예비 결제사로 자동 전환한다.
- * - 키가 등록되지 않은 결제사는 건너뛴다. 둘 다 없으면 NOT_CONFIGURED.
+ * - lucy / kovan: 주 결제사 → 예비 결제사 순서로 시도한다(주 결제사 실패 시 자동 전환).
+ * - both: 결제 페이지에 결제사별 버튼이 따로 보이고, 요청의 provider(고객이 누른 버튼)로만 결제창을 연다.
+ * - 키가 등록되지 않은 결제사는 건너뛴다. 쓸 수 있는 곳이 없으면 NOT_CONFIGURED.
  * - 결제사별 환경변수는 api/_lib/lucy.js, api/_lib/kovan.js 참고. API Key는 브라우저로 내려보내지 않는다.
  *
  * 응답
@@ -16,7 +17,7 @@
 const { buildOrder } = require('../../pricing.js');
 const { json, readBody, originOf } = require('../_lib/common.js');
 
-const PROVIDERS = { lucy: require('../_lib/lucy.js'), kovan: require('../_lib/kovan.js') };
+const { PROVIDERS, candidates: pickCandidates } = require('../_lib/providers.js');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -24,12 +25,11 @@ module.exports = async (req, res) => {
     return json(res, 405, { ok: false, code: 'METHOD_NOT_ALLOWED' });
   }
 
-  const primary = (process.env.PAY_PROVIDER || '').trim().toLowerCase() === 'kovan' ? 'kovan' : 'lucy';
-  const candidates = [primary, primary === 'lucy' ? 'kovan' : 'lucy'].filter((p) => PROVIDERS[p].configured());
-  if (!candidates.length) return json(res, 503, { ok: false, code: 'NOT_CONFIGURED' });
-
   let input;
   try { input = await readBody(req); } catch (e) { return json(res, 400, { ok: false, code: 'BAD_REQUEST' }); }
+
+  const candidates = pickCandidates(input && typeof input.provider === 'string' ? input.provider.trim().toLowerCase() : '');
+  if (!candidates.length) return json(res, 503, { ok: false, code: 'NOT_CONFIGURED' });
 
   const order = buildOrder(input || {});
   if (!order) return json(res, 400, { ok: false, code: 'INVALID_ORDER', message: '주문 구성을 확인할 수 없습니다.' });

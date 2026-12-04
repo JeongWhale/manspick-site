@@ -55,6 +55,15 @@
     phone.value = d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
   });
 
+  // ── 결제 버튼: 결제사별 버튼을 따로 보여 줄지 서버에 묻는다 (실패하면 기본 버튼 1개 그대로) ──
+  fetch('/api/pay/providers').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    const list = d && d.ok && Array.isArray(d.buttons) ? d.buttons : [];
+    if (list.includes('lucy') && list.includes('kovan')) {
+      $('pay-submit').dataset.provider = 'lucy';
+      $('pay-submit-kovan').classList.replace('hidden', 'inline-flex');
+    }
+  }).catch(() => { /* 기본 버튼 1개로 진행 */ });
+
   // ── 결제 ──
   const error = $('form-error');
   const fail = (msg, el) => {
@@ -72,19 +81,19 @@
     if (!$('agree-terms').checked) return fail('이용약관 및 취소·환불 규정에 동의해 주세요.', $('agree-terms'));
     if (!$('agree-privacy').checked) return fail('개인정보 수집·이용에 동의해 주세요.', $('agree-privacy'));
 
-    const submit = $('pay-submit');
+    const provider = (e.submitter && e.submitter.dataset.provider) || undefined; // 누른 버튼의 결제사 (기본 버튼이면 서버가 정함)
+    const buttons = [$('pay-submit'), $('pay-submit-kovan')];
     const mobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
     // PC는 결제창을 팝업으로 연다. 팝업 차단을 피하려면 클릭 직후에 먼저 열어 두어야 한다.
     const popup = mobile ? null : window.open('', 'mp-pay', 'width=520,height=760');
-    submit.disabled = true;
-    submit.classList.add('opacity-60');
+    buttons.forEach((b) => { b.disabled = true; b.classList.add('opacity-60'); });
 
     let result = null;
     try {
       const r = await fetch('/api/pay/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...selection, name, tel, mobile }),
+        body: JSON.stringify({ ...selection, name, tel, mobile, provider }),
       });
       result = await r.json().catch(() => null);
       const usePopup = popup && !popup.closed;
@@ -123,8 +132,7 @@
       }
     } catch (err) { /* 네트워크 오류 → 아래에서 안내 */ }
     finally {
-      submit.disabled = false;
-      submit.classList.remove('opacity-60');
+      buttons.forEach((b) => { b.disabled = false; b.classList.remove('opacity-60'); });
     }
     if (popup && !popup.closed) popup.close();
 
@@ -149,7 +157,7 @@
     if (e.origin !== window.location.origin || !e.data || e.data.type !== 'mp-pay-result') return;
     $('pay-waiting').classList.add('hidden');
     const box = $(e.data.result === 'success' ? 'pay-done' : 'pay-failed');
-    if (e.data.result === 'success') { $('pay-form').querySelectorAll('section, #pay-submit').forEach((el) => el.classList.add('hidden')); }
+    if (e.data.result === 'success') { $('pay-form').querySelectorAll('section, #pay-buttons').forEach((el) => el.classList.add('hidden')); }
     box.classList.remove('hidden');
     box.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
