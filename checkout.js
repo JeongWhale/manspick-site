@@ -87,14 +87,38 @@
         body: JSON.stringify({ ...selection, name, tel, mobile }),
       });
       result = await r.json().catch(() => null);
+      const usePopup = popup && !popup.closed;
+      const showWaiting = () => {
+        $('pay-waiting').classList.remove('hidden');
+        $('pay-waiting').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      // 방식 1) 결제창 주소를 받은 경우(루시): 그 주소로 이동
       if (r.ok && result && result.ok && result.paymentUrl) {
-        if (popup && !popup.closed) {
-          popup.location.href = result.paymentUrl;
-          $('pay-waiting').classList.remove('hidden');
-          $('pay-waiting').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
-          window.location.href = result.paymentUrl; // 모바일이거나 팝업이 차단된 경우 현재 창에서 이동
+        if (usePopup) { popup.location.href = result.paymentUrl; showWaiting(); }
+        else window.location.href = result.paymentUrl; // 모바일이거나 팝업이 차단된 경우 현재 창에서 이동
+        return;
+      }
+      // 방식 2) 결제창에 보낼 값을 받은 경우(코반): 폼으로 결제창에 전송
+      if (r.ok && result && result.ok && result.form && /^https:\/\//.test(result.form.action)) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = result.form.action;
+        form.acceptCharset = 'UTF-8';
+        form.className = 'hidden';
+        for (const [key, value] of Object.entries(result.form.fields || {})) {
+          const input = document.createElement('input');
+          input.type = 'hidden'; input.name = key; input.value = value;
+          form.appendChild(input);
         }
+        document.body.appendChild(form);
+        if (usePopup) {
+          window.name = 'mp-checkout'; // 결제창이 원래 창을 찾을 수 있도록 이름을 지정
+          try { popup.resizeTo(830, 700); } catch (err) { /* 크기 조절이 막혀도 결제는 진행 */ }
+          form.target = 'mp-pay';
+          showWaiting();
+        }
+        form.submit();
+        if (usePopup) form.remove();
         return;
       }
     } catch (err) { /* 네트워크 오류 → 아래에서 안내 */ }
