@@ -4,7 +4,8 @@
   "description": "맨즈픽 MANSPICK 정적 웹사이트",
   "scripts": {
     "dev": "live-server --port=8080 --no-browser --wait=200",
-    "start": "live-server --port=8080 --wait=200"
+    "start": "live-server --port=8080 --wait=200",
+    "test": "node tests/pay-lucy.test.js && node tests/pay-switch.test.js"
   },
   "devDependencies": {
     "live-server": "1.2.2"

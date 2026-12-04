@@ -1,4 +1,4 @@
-/* 결제통보 수신 (Vercel 서버 함수) — POST /api/pay/notify
+/* 루시페이먼츠 결제통보 수신 (Vercel 서버 함수) — POST /api/pay/notify
  *
  * 루시페이먼츠가 결제·취소 결과를 이 주소로 보낸다. (루시 담당자에게 통보 URL로 등록)
  *   https://www.manspick.co.kr/api/pay/notify
@@ -12,14 +12,7 @@
  */
 const crypto = require('crypto');
 const { parseOrderCode } = require('../../pricing.js');
-
-const readBody = async (req) => {
-  if (req.body && typeof req.body === 'object') return req.body;
-  if (typeof req.body === 'string') return JSON.parse(req.body || '{}');
-  const chunks = [];
-  for await (const c of req) chunks.push(c);
-  return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-};
+const { readBody } = require('../_lib/common.js');
 
 // 금액: 쉼표와 불필요한 소수점 이하 0 제거 / 날짜: 숫자 8자리
 const amountStr = (v) => String(v == null ? '' : v).trim().replace(/,/g, '').replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
