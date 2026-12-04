@@ -5,6 +5,7 @@ const checkout = require(path.join(ROOT, 'api/pay/checkout.js'));
 const kret = require(path.join(ROOT, 'api/pay/kovan-return.js'));
 const knoti = require(path.join(ROOT, 'api/pay/kovan-notify.js'));
 const kovan = require(path.join(ROOT, 'api/_lib/kovan.js'));
+const providers = require(path.join(ROOT, 'api/pay/providers.js'));
 
 const call = async (handler, { method = 'POST', body, headers = {} }) => {
   const res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = b; } };
@@ -115,6 +116,39 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   check('통보: 소문자 필드도 처리', r.status === 200, r);
   r = await call(knoti, { method: 'GET' });
   check('통보: GET은 405', r.status === 405);
+
+  // 9) 결제사별 버튼 (PAY_PROVIDER=both)
+  setLucy(); setKovan(); mockFetch(lucyOk);
+  process.env.PAY_PROVIDER = 'kovan';
+  r = await call(providers, { method: 'GET' });
+  check('버튼: 한 곳만 쓰는 방식이면 기본 버튼 1개', r.status === 200 && r.body.ok && r.body.buttons.length === 0, r.body);
+  calls = [];
+  r = await call(checkout, { body: { ...good, provider: 'lucy' } });
+  check('한 곳만 쓰는 방식에서는 결제사 지정을 무시', r.body.provider === 'kovan' && calls.length === 0, r.body);
+  process.env.PAY_PROVIDER = 'both';
+  r = await call(providers, { method: 'GET' });
+  check('버튼: both → 루시·코반 버튼', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
+  check('버튼: 응답에 키 없음', !JSON.stringify(r.body).includes(KEY) && !JSON.stringify(r.body).includes('lucy-key'));
+  r = await call(providers, { method: 'POST' });
+  check('버튼: POST는 405', r.status === 405);
+  calls = [];
+  r = await call(checkout, { body: { ...good, provider: 'kovan' } });
+  check('both: 코반 버튼 → 코반, 루시 호출 없음', r.status === 200 && r.body.provider === 'kovan' && !!r.body.form && calls.length === 0, r.body);
+  r = await call(checkout, { body: { ...good, provider: 'lucy' } });
+  check('both: 루시 버튼 → 루시', r.status === 200 && r.body.provider === 'lucy' && !!r.body.paymentUrl, r.body);
+  r = await call(checkout, { body: good });
+  check('both: 결제사 지정 없으면 루시가 주', r.body.provider === 'lucy', r.body);
+  r = await call(checkout, { body: { ...good, provider: 'zzz' } });
+  check('both: 모르는 결제사 이름은 무시', r.status === 200 && r.body.provider === 'lucy', r.body);
+  mockFetch('down');
+  r = await call(checkout, { body: { ...good, provider: 'lucy' } });
+  check('both: 루시 버튼인데 루시 장애 → 코반으로 넘기지 않고 오류', r.status === 502 && r.body.code === 'LUCY_UNREACHABLE', r.body);
+  delete process.env.KOVAN_API_KEY;
+  r = await call(providers, { method: 'GET' });
+  check('버튼: both인데 코반 키가 없으면 루시만', JSON.stringify(r.body.buttons) === '["lucy"]', r.body);
+  r = await call(checkout, { body: { ...good, provider: 'kovan' } });
+  check('both: 키 없는 결제사를 지정하면 NOT_CONFIGURED', r.status === 503 && r.body.code === 'NOT_CONFIGURED', r.body);
+  setKovan();
 
   console.log = ol; console.error = oe;
   check('로그에 이름·카드번호 없음', !JSON.stringify(logs).includes('테스트') && !JSON.stringify(logs).includes('489016'));
