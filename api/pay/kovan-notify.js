@@ -1,11 +1,11 @@
-/* 코반 결제통보 수신 (Vercel 서버 함수) — POST /api/pay/kovan-notify
+/* 코밴 결제통보 수신 (Vercel 서버 함수) — POST /api/pay/kovan-notify
  *
- * 코반이 결제·취소 결과를 이 주소로 보낸다. (코반 담당자에게 Notify URL로 등록)
+ * 코밴이 결제·취소 결과를 이 주소로 보낸다. (코밴 담당자에게 Notify URL로 등록)
  *   https://www.manspick.co.kr/api/pay/kovan-notify
  *
  * 하는 일: 위·변조 검증(CHECK_HASH) → 주문 금액 대조 → 서버 로그에 기록 → 200 응답.
- * 주문 저장소(DB)는 아직 없으므로, 결제 내역은 Vercel 로그와 코반 관리자 화면에서 확인한다.
- * 받지 못하면 코반이 최대 5회 다시 보낸다.
+ * 주문 저장소(DB)는 아직 없으므로, 결제 내역은 Vercel 로그와 코밴 관리자 화면에서 확인한다.
+ * 받지 못하면 코밴이 최대 5회 다시 보낸다.
  */
 const { parseOrderCode } = require('../../pricing.js');
 const { json, readBody } = require('../_lib/common.js');

@@ -1,7 +1,7 @@
 /* 결제창 요청 (Vercel 서버 함수) — POST /api/pay/checkout
  *
  * 화면에서 고른 구성을 받아 금액을 서버에서 다시 계산한 뒤, 결제사에 결제창을 요청한다.
- * 결제사는 두 곳(루시페이먼츠·코반)을 붙일 수 있다. 노출 방식은 api/_lib/providers.js 참고.
+ * 결제사는 두 곳(루시페이먼츠·코밴)을 붙일 수 있다. 노출 방식은 api/_lib/providers.js 참고.
  *
  *   PAY_PROVIDER  both(기본값) | lucy | kovan
  *
@@ -13,7 +13,7 @@
  *
  * 응답
  *   루시: { ok, provider:'lucy',  orderNo, amount, paymentUrl }  → 결제창 주소로 이동
- *   코반: { ok, provider:'kovan', orderNo, amount, form }        → form.action으로 form.fields를 POST
+ *   코밴: { ok, provider:'kovan', orderNo, amount, form }        → form.action으로 form.fields를 POST
  */
 const { buildOrder } = require('../../pricing.js');
 const { json, readBody, originOf } = require('../_lib/common.js');

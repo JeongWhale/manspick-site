@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="robots" content="noindex, nofollow">
+  <title>결제 준비 중 | 맨즈픽 MANSPICK</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/iconify-icon@2/dist/iconify-icon.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    tailwind.config = { theme: { extend: { colors: { zinc: { 500: '#85858e' }, accent: { 400: '#2D76F6', 500: '#2D76F6', 600: '#1e5fd6' } } } } }
+  </script>
+</head>
+<body class="font-['Pretendard',system-ui,sans-serif] bg-[#0a0a0a] text-zinc-100 antialiased break-keep">
+  <!-- 아직 연결되지 않은 결제사의 버튼을 눌렀을 때 열리는 안내 창. 맨즈픽 자체 안내이며 결제사의 결제창이 아니다. 결제는 일어나지 않는다. -->
+  <main class="min-h-dvh flex items-center justify-center px-5 py-12">
+    <div class="w-full max-w-sm text-center">
+      <iconify-icon icon="solar:clock-circle-bold" class="text-accent-400 text-6xl"></iconify-icon>
+      <h1 class="mt-4 text-2xl font-bold text-white"><span id="provider-name">이 결제 수단</span> 결제 준비 중</h1>
+      <p class="mt-3 text-sm text-zinc-400 leading-relaxed">
+        결제사 연결을 준비하고 있습니다.<br>
+        결제는 진행되지 않았으며, 입력하신 정보도 전송되지 않았습니다.
+      </p>
+      <p id="other-note" class="hidden mt-3 text-sm text-zinc-300 leading-relaxed">
+        지금은 <span id="other-name" class="font-semibold text-white"></span> 결제 버튼을 이용해 주세요.
+      </p>
+
+      <div class="mt-8 flex flex-col gap-2.5">
+        <button id="close-btn" type="button" class="hidden w-full bg-accent-500 hover:bg-accent-600 text-white font-bold text-sm py-3.5 rounded-full transition">창 닫기</button>
+        <a id="home-btn" href="/" class="w-full bg-accent-500 hover:bg-accent-600 text-white font-bold text-sm py-3.5 rounded-full transition">메인으로</a>
+        <a href="https://pf.kakao.com/_kNxoMn" target="_blank" rel="noopener" class="w-full border border-white/15 hover:bg-white/5 text-zinc-200 font-semibold text-sm py-3.5 rounded-full transition">카카오톡 문의</a>
+      </div>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const names = { lucy: '루시페이먼츠', kovan: '코밴(KOVAN)' };
+      const provider = new URLSearchParams(location.search).get('provider');
+      if (names[provider]) {
+        document.getElementById('provider-name').textContent = names[provider];
+        document.getElementById('other-name').textContent = names[provider === 'kovan' ? 'lucy' : 'kovan'];
+        document.getElementById('other-note').classList.remove('hidden');
+      }
+      // 결제 페이지에서 새 창으로 열린 경우: 닫기 버튼을 보여 준다
+      if (window.opener && !window.opener.closed) {
+        document.getElementById('close-btn').classList.remove('hidden');
+        document.getElementById('home-btn').classList.add('hidden');
+        document.getElementById('close-btn').addEventListener('click', () => window.close());
+      }
+    })();
+  </script>
+</body>
+</html>
