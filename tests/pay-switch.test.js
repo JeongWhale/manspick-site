@@ -1,4 +1,4 @@
-// 결제사 전환·코반 연동 테스트: 결제사 서버는 가짜 응답으로 대체 (실제 결제·네트워크 요청 없음)
+// 결제사 전환·코밴 연동 테스트: 결제사 서버는 가짜 응답으로 대체 (실제 결제·네트워크 요청 없음)
 const path = require('path'), crypto = require('crypto');
 const ROOT = process.argv[2] || path.join(__dirname, '..');
 const checkout = require(path.join(ROOT, 'api/pay/checkout.js'));
@@ -26,14 +26,14 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   const setLucy = () => { process.env.LUCY_API_KEY = 'lucy-key'; process.env.LUCY_MID = 'lucymid'; };
   const setKovan = () => { process.env.KOVAN_API_KEY = KEY; process.env.KOVAN_MID = 'M20161206113241'; process.env.KOVAN_PAY_URL = 'https://epay.example.com/'; };
 
-  // 0) 해시: 코반 문서의 예시값과 일치하는지
+  // 0) 해시: 코밴 문서의 예시값과 일치하는지
   check('해시가 문서 예시와 일치', kovan.hash('ORDER12345201706051322385000', KEY) === 'I7wqc3ym9BUpRIXm1AyuxQXb+uC5H2X4R4zx6OrNEhY=');
 
   // 1) 둘 다 없음
   let r = await call(checkout, { body: good });
   check('둘 다 미등록 → NOT_CONFIGURED', r.status === 503 && r.body.code === 'NOT_CONFIGURED' && r.body.alternative === false, r);
   r = await call(providers, { method: 'GET' });
-  check('버튼: 설정 없음(기본) → 키가 없어도 루시·코반 버튼', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
+  check('버튼: 설정 없음(기본) → 키가 없어도 루시·코밴 버튼', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
 
   // 2) 루시만 등록 → 루시
   setLucy(); mockFetch(lucyOk);
@@ -45,19 +45,19 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   r = await call(checkout, { body: good });
   check('둘 다 등록(기본) → 루시가 주', r.body.provider === 'lucy' && calls.length === 2, r.body);
 
-  // 4) 루시 장애 → 코반으로 자동 전환
+  // 4) 루시 장애 → 코밴으로 자동 전환
   mockFetch('down');
   r = await call(checkout, { body: good });
-  check('루시 장애 → 코반으로 자동 전환', r.status === 200 && r.body.provider === 'kovan' && !!r.body.form, r.body);
+  check('루시 장애 → 코밴으로 자동 전환', r.status === 200 && r.body.provider === 'kovan' && !!r.body.form, r.body);
   mockFetch({ '/api/pay/ready': { resultCode: '9991' } });
   r = await call(checkout, { body: good });
-  check('루시 인증 오류 → 코반으로 자동 전환', r.status === 200 && r.body.provider === 'kovan', r.body);
+  check('루시 인증 오류 → 코밴으로 자동 전환', r.status === 200 && r.body.provider === 'kovan', r.body);
 
-  // 5) PAY_PROVIDER=kovan → 코반이 주, 루시 호출 없음
+  // 5) PAY_PROVIDER=kovan → 코밴이 주, 루시 호출 없음
   process.env.PAY_PROVIDER = 'kovan'; mockFetch(lucyOk); calls = [];
   r = await call(checkout, { body: good });
   const f = (r.body.form || {}).fields || {};
-  check('PAY_PROVIDER=kovan → 코반, 루시 호출 없음', r.body.provider === 'kovan' && calls.length === 0, [r.body.provider, calls]);
+  check('PAY_PROVIDER=kovan → 코밴, 루시 호출 없음', r.body.provider === 'kovan' && calls.length === 0, [r.body.provider, calls]);
   check('PC 결제창 주소', r.body.form.action === 'https://epay.example.com/paypage/common/mainFrame.pay', r.body.form.action);
   check('주문번호: 영문·숫자 20자 이내', /^[A-Z0-9]{1,20}$/.test(f.orderno) && f.orderno === r.body.orderNo, f.orderno);
   check('금액은 서버 계산(280000)', f.buyReqamt === '280000' && r.body.amount === 280000, f.buyReqamt);
@@ -67,7 +67,7 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   check('결과 수신 주소', f.rUrl === 'https://www.manspick.co.kr/api/pay/kovan-return' && f.rMethod === 'POST', f.rUrl);
   check('예약 필드는 영문·숫자만, 주문 구성으로 복원', /^[0-9a-f]+$/.test(f.reserved01) && kovan.decodeCode(f.reserved01) === 'hybrid|2|0|hair', f.reserved01);
   check('응답에 API Key 없음', !JSON.stringify(r.body).includes(KEY));
-  check('연락처는 코반으로 보내지 않음', !JSON.stringify(f).includes('01012345678'));
+  check('연락처는 코밴으로 보내지 않음', !JSON.stringify(f).includes('01012345678'));
   r = await call(checkout, { body: { ...good, mobile: true } });
   check('모바일 결제창 주소', r.body.form.action === 'https://epay.example.com/mobilepage/common/mainFrame.pay', r.body.form.action);
   r = await call(checkout, { body: { ...good, amount: 1, 'clothes-rental': 99 } });
@@ -75,14 +75,14 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   r = await call(checkout, { body: { ...good, pkg: 'zzz' } });
   check('없는 패키지 400', r.status === 400 && r.body.code === 'INVALID_ORDER');
 
-  // 6) 코반이 주인데 코반 키가 없으면 루시로
+  // 6) 코밴이 주인데 코밴 키가 없으면 루시로
   delete process.env.KOVAN_PAY_URL;
   r = await call(checkout, { body: good });
-  check('코반 주소 미등록 → 루시 사용', r.body.provider === 'lucy', r.body);
+  check('코밴 주소 미등록 → 루시 사용', r.body.provider === 'lucy', r.body);
   setKovan();
   process.env.KOVAN_PAY_URL = 'http://insecure.example.com';
   r = await call(checkout, { body: good });
-  check('https가 아닌 코반 주소는 미등록 취급', r.body.provider === 'lucy', r.body);
+  check('https가 아닌 코밴 주소는 미등록 취급', r.body.provider === 'lucy', r.body);
   setKovan();
 
   // 7) 결제 결과 수신 (rUrl)
@@ -129,13 +129,14 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   check('한 곳만 쓰는 방식에서는 결제사 지정을 무시', r.body.provider === 'kovan' && calls.length === 0, r.body);
   process.env.PAY_PROVIDER = 'both';
   r = await call(providers, { method: 'GET' });
-  check('버튼: both → 루시·코반 버튼', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
+  check('버튼: both → 루시·코밴 버튼', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
+  check('버튼: 둘 다 키가 있으면 둘 다 준비됨', JSON.stringify(r.body.ready) === '["lucy","kovan"]', r.body);
   check('버튼: 응답에 키 없음', !JSON.stringify(r.body).includes(KEY) && !JSON.stringify(r.body).includes('lucy-key'));
   r = await call(providers, { method: 'POST' });
   check('버튼: POST는 405', r.status === 405);
   calls = [];
   r = await call(checkout, { body: { ...good, provider: 'kovan' } });
-  check('both: 코반 버튼 → 코반, 루시 호출 없음', r.status === 200 && r.body.provider === 'kovan' && !!r.body.form && calls.length === 0, r.body);
+  check('both: 코밴 버튼 → 코밴, 루시 호출 없음', r.status === 200 && r.body.provider === 'kovan' && !!r.body.form && calls.length === 0, r.body);
   r = await call(checkout, { body: { ...good, provider: 'lucy' } });
   check('both: 루시 버튼 → 루시', r.status === 200 && r.body.provider === 'lucy' && !!r.body.paymentUrl, r.body);
   r = await call(checkout, { body: good });
@@ -144,17 +145,18 @@ const logs = []; const ol = console.log, oe = console.error; console.log = (...a
   check('both: 모르는 결제사 이름은 무시', r.status === 200 && r.body.provider === 'lucy', r.body);
   mockFetch('down');
   r = await call(checkout, { body: { ...good, provider: 'lucy' } });
-  check('both: 루시 버튼인데 루시 장애 → 코반으로 넘기지 않고 오류', r.status === 502 && r.body.code === 'LUCY_UNREACHABLE', r.body);
+  check('both: 루시 버튼인데 루시 장애 → 코밴으로 넘기지 않고 오류', r.status === 502 && r.body.code === 'LUCY_UNREACHABLE', r.body);
   delete process.env.KOVAN_API_KEY; mockFetch(lucyOk);
   r = await call(providers, { method: 'GET' });
-  check('버튼: both면 코반 키가 없어도 버튼 2개', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
+  check('버튼: both면 코밴 키가 없어도 버튼 2개', JSON.stringify(r.body.buttons) === '["lucy","kovan"]', r.body);
+  check('버튼: 준비된 결제사는 루시만', JSON.stringify(r.body.ready) === '["lucy"]', r.body);
   r = await call(checkout, { body: { ...good, provider: 'kovan' } });
-  check('both: 키 없는 코반 버튼 → NOT_CONFIGURED + 다른 결제사 안내', r.status === 503 && r.body.code === 'NOT_CONFIGURED' && r.body.alternative === true, r.body);
+  check('both: 키 없는 코밴 버튼 → NOT_CONFIGURED + 다른 결제사 안내', r.status === 503 && r.body.code === 'NOT_CONFIGURED' && r.body.alternative === true, r.body);
   r = await call(checkout, { body: { ...good, provider: 'lucy' } });
-  check('both: 코반 키가 없어도 루시 버튼은 정상', r.status === 200 && r.body.provider === 'lucy', r.body);
+  check('both: 코밴 키가 없어도 루시 버튼은 정상', r.status === 200 && r.body.provider === 'lucy', r.body);
   delete process.env.PAY_PROVIDER;
   r = await call(checkout, { body: { ...good, provider: 'kovan' } });
-  check('설정 없음(기본=both): 키 없는 코반 버튼 → 루시로 넘기지 않음', r.status === 503 && r.body.code === 'NOT_CONFIGURED', r.body);
+  check('설정 없음(기본=both): 키 없는 코밴 버튼 → 루시로 넘기지 않음', r.status === 503 && r.body.code === 'NOT_CONFIGURED', r.body);
   process.env.PAY_PROVIDER = 'lucy';
   r = await call(providers, { method: 'GET' });
   check('버튼: PAY_PROVIDER=lucy → 기본 버튼 1개', r.body.buttons.length === 0, r.body);

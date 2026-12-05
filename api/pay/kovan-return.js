@@ -1,10 +1,10 @@
-/* 코반 결제 결과 수신 (Vercel 서버 함수) — POST /api/pay/kovan-return
+/* 코밴 결제 결과 수신 (Vercel 서버 함수) — POST /api/pay/kovan-return
  *
- * 코반 결제창은 결제가 끝나면 결과를 이 주소로 폼 전송(POST)한다. (결제 요청의 rUrl)
- * 같은 주소로 두 번 올 수 있다: 승인 직후 코반 서버가 한 번, 고객 브라우저가 한 번.
+ * 코밴 결제창은 결제가 끝나면 결과를 이 주소로 폼 전송(POST)한다. (결제 요청의 rUrl)
+ * 같은 주소로 두 번 올 수 있다: 승인 직후 코밴 서버가 한 번, 고객 브라우저가 한 번.
  *
  * 하는 일: 위·변조 검증(CHECK_HASH) → 주문 금액 대조 → 서버 로그 기록 → 결제 결과 페이지로 이동.
- * 화면 표시는 안내용이며, 결제 내역은 코반 관리자 화면과 결제통보(kovan-notify)로 확인한다.
+ * 화면 표시는 안내용이며, 결제 내역은 코밴 관리자 화면과 결제통보(kovan-notify)로 확인한다.
  */
 const { parseOrderCode } = require('../../pricing.js');
 const { readBody } = require('../_lib/common.js');

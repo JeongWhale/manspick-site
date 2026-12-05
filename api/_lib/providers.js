@@ -28,4 +28,7 @@ const candidates = (requested) => {
   return [primary, primary === 'lucy' ? 'kovan' : 'lucy'].filter(isConfigured);
 };
 
-module.exports = { PROVIDERS, mode, buttons, candidates, anyConfigured };
+// 키가 등록되어 실제로 결제창을 열 수 있는 결제사
+const ready = () => NAMES.filter(isConfigured);
+
+module.exports = { PROVIDERS, mode, buttons, candidates, anyConfigured, ready };

@@ -1,4 +1,4 @@
-/* 코반(KOVAN PG, SimplePay) — 브라우저가 결제창 주소로 폼을 전송(POST)하는 방식
+/* 코밴(KOVAN PG, SimplePay) — 브라우저가 결제창 주소로 폼을 전송(POST)하는 방식
  *
  * 서버는 결제창에 보낼 값과 위·변조 방지용 checkHash를 만들어 돌려주고,
  * 결제 페이지가 그 값을 폼으로 결제창에 전송한다. API Key는 서버에서만 쓴다.
@@ -23,7 +23,7 @@ const config = () => ({
 
 const configured = () => { const c = config(); return !!(c.apiKey && c.mid && /^https:\/\//.test(c.base)); };
 
-// HMAC-SHA256 → Base64 (코반 공통 규칙)
+// HMAC-SHA256 → Base64 (코밴 공통 규칙)
 const hash = (message, apiKey) => crypto.createHmac('sha256', apiKey).update(String(message), 'utf8').digest('base64');
 
 // 응답의 CHECK_HASH 확인: 'valid' | 'invalid' | 'absent'
