@@ -24,7 +24,7 @@ npm start     # 브라우저가 자동으로 열림 → http://localhost:8080
 |---|---|
 | `index.html` | 메인 랜딩 페이지 |
 | `recommend.html`, `recommend.js` | 맞춤 패키지 추천 퀴즈 |
-| `checkout.html`, `checkout.js`, `pay-result.html`, `pay-preparing.html` | 결제 페이지·결제 결과 페이지·결제사 준비 중 안내 창 (키 연동 전까지 추천 결과의 "바로 결제하기" 버튼은 숨김 — `recommend.html`의 `#pay-now`) |
+| `checkout.html`, `checkout.js`, `pay-result.html`, `pay-preparing.html` | 결제 페이지·결제 결과 페이지·결제사 준비 중 안내 창 (추천 결과 하단 "이 구성으로 상담하기" 아래의 "바로 결제하기" 버튼 — `recommend.html`의 `#pay-now`) |
 | `pricing.js` | 패키지·추가옵션 가격표 (퀴즈·결제 페이지·결제 서버가 함께 사용) |
 | `api/pay/` | 결제 서버 함수 (결제창 요청, 결제사별 결과·통보 수신) |
 | `api/_lib/` | 결제사별 연동 코드 (루시페이먼츠·코밴) |
